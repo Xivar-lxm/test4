@@ -1,0 +1,729 @@
+第二部分
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>健康饮水助手 - 历史记录与设置</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        html, body {
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+            min-width: 640px;
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            color: white;
+        }
+        /* 页面容器 */
+        .page-container {
+            display: none;
+            flex-direction: column;
+            height: 100vh;
+            width: 100%;
+        }
+        .page-container.active {
+            display: flex;
+        }
+        /* 历史记录页面样式 */
+        .container {
+            padding: 20px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .week-chart {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .chart-bar {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            height: 200px;
+            margin-top: 20px;
+        }
+        .bar {
+            width: 40px;
+            background: #00cec9;
+            border-radius: 8px 8px 0 0;
+            position: relative;
+            transition: height 0.5s ease;
+        }
+        .bar-label {
+            position: absolute;
+            bottom: -25px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 12px;
+        }
+        .history-list {
+            flex: 1;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 15px;
+            overflow-y: auto;
+        }
+        .record-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        /* 设置页面样式 */
+        .settings-section {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        .setting-item:last-child {
+            border-bottom: none;
+        }
+        .slider {
+            width: 60%;
+            height: 5px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 5px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #00cec9;
+            cursor: pointer;
+        }
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #00cec9;
+            cursor: pointer;
+            border: none;
+        }
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider-round {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        .slider-round:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider-round {
+            background-color: #00cec9;
+        }
+        input:checked + .slider-round:before {
+            transform: translateX(26px);
+        }
+        /* 底部导航 */
+        footer, .footer-nav {
+            height: 80px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .footer-nav {
+            padding: 15px 0;
+            border-radius: 15px;
+            margin-top: 10px;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: white;
+            text-decoration: none;
+            font-size: 12px;
+            cursor: pointer;
+            padding: 10px 20px;
+            border-radius: 10px;
+            transition: background 0.3s;
+        }
+        .nav-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .nav-item.active {
+            background: rgba(255,255,255,0.2);
+        }
+        .nav-icon {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            body {
+                min-width: auto;
+            }
+        }
+        /* 设置页面特定样式 */
+        #settings-page .container {
+            padding-bottom: 100px; /* 为底部导航留出空间 */
+        }
+        /* 主题颜色选项 */
+        .theme-options {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .theme-option {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+        .theme-option.active {
+            border-color: white;
+        }
+        .theme-blue {
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+        }
+        .theme-green {
+            background: linear-gradient(135deg, #55efc4 0%, #00b894 100%);
+        }
+        .theme-purple {
+            background: linear-gradient(135deg, #a29bfe 0%, #6c5ce7 100%);
+        }
+        .theme-orange {
+            background: linear-gradient(135deg, #fab1a0 0%, #e17055 100%);
+        }
+    </style>
+</head>
+<body>
+    <!-- 历史记录页面 -->
+    <div id="history-page" class="page-container active">
+        <div class="container">
+            <div class="header">
+                <h1> 饮水记录</h1>
+                <p>本周饮水统计</p>
+            </div>
+            <div class="week-chart">
+                <h3>本周完成情况</h3>
+                <div class="chart-bar" id="week-chart">
+                    <!-- 图表柱状图将通过JS动态生成 -->
+                </div>
+            </div>
+            <div class="history-list" id="history-list">
+                <h3>今日记录</h3>
+                <!-- 记录列表将通过JS动态生成 -->
+            </div>
+            <div class="footer-nav">
+                <div class="nav-item" data-page="home">
+                    <div class="nav-icon"></div>
+                    <div>首页</div>
+                </div>
+                <div class="nav-item active" data-page="history">
+                    <div class="nav-icon"></div>
+                    <div>记录</div>
+                </div>
+                <div class="nav-item" data-page="settings">
+                    <div class="nav-icon">⚙️</div>
+                    <div>设置</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- 设置页面 -->
+    <div id="settings-page" class="page-container">
+        <div class="container">
+            <div class="header">
+                <h1>⚙️ 设置</h1>
+                <p>个性化您的饮水计划</p>
+            </div>
+            <div class="settings-section">
+                <h3> 饮水目标</h3>
+                <div class="setting-item">
+                    <span>每日目标</span>
+                    <div>
+                        <input type="range" min="1000" max="4000" step="100" value="2000" class="slider" id="daily-goal">
+                        <span id="daily-goal-value">2000 ml</span>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <span>自定义杯量1</span>
+                    <div>
+                        <input type="range" min="100" max="500" step="50" value="200" class="slider" id="cup-size1">
+                        <span id="cup-size1-value">200 ml</span>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <span>自定义杯量2</span>
+                    <div>
+                        <input type="range" min="100" max="500" step="50" value="300" class="slider" id="cup-size2">
+                        <span id="cup-size2-value">300 ml</span>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <span>自定义杯量3</span>
+                    <div>
+                        <input type="range" min="100" max="500" step="50" value="500" class="slider" id="cup-size3">
+                        <span id="cup-size3-value">500 ml</span>
+                    </div>
+                </div>
+            </div>
+            <div class="settings-section">
+                <h3>⏰ 提醒设置</h3>
+                <div class="setting-item">
+                    <span>开启提醒</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="reminder-toggle" checked>
+                        <span class="slider-round"></span>
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <span>提醒间隔</span>
+                    <div>
+                        <input type="range" min="15" max="120" step="15" value="60" class="slider" id="reminder-interval">
+                        <span id="reminder-interval-value">60 分钟</span>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <span>开始时间</span>
+                    <div>
+                        <input type="time" id="start-time" value="08:00" style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 5px; border-radius: 5px;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <span>结束时间</span>
+                    <div>
+                        <input type="time" id="end-time" value="22:00" style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 5px; border-radius: 5px;">
+                    </div>
+                </div>
+            </div>
+            <div class="settings-section">
+                <h3> 个性化</h3>
+                <div class="setting-item">
+                    <span>主题颜色</span>
+                    <div class="theme-options" id="theme-options">
+                        <div class="theme-option theme-blue active" data-theme="blue"></div>
+                        <div class="theme-option theme-green" data-theme="green"></div>
+                        <div class="theme-option theme-purple" data-theme="purple"></div>
+                        <div class="theme-option theme-orange" data-theme="orange"></div>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <span>音效提醒</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="sound-toggle" checked>
+                        <span class="slider-round"></span>
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <span>振动提醒</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="vibrate-toggle">
+                        <span class="slider-round"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="footer-nav">
+                <div class="nav-item" data-page="home">
+                    <div class="nav-icon"></div>
+                    <div>首页</div>
+                </div>
+                <div class="nav-item" data-page="history">
+                    <div class="nav-icon"></div>
+                    <div>记录</div>
+                </div>
+                <div class="nav-item active" data-page="settings">
+                    <div class="nav-icon">⚙️</div>
+                    <div>设置</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        // 第二部分：从历史记录界面到设置界面的控制功能
+        // 应用程序状态
+        const appState = {
+            currentWater: 1500, // 当前饮水量（ml）
+            waterGoal: 2000, // 每日目标（ml）
+            lastDrinkTime: new Date(Date.now() - 2 * 60 * 60 * 1000), // 上次饮水时间（2小时前）
+            reminderInterval: 60, // 提醒间隔（分钟）
+            records: [], // 饮水记录
+            cupSizes: [200, 300, 500], // 杯量设置
+            settings: {
+                remindersEnabled: true,
+                soundEnabled: true,
+                vibrateEnabled: false,
+                theme: 'blue',
+                startTime: '08:00',
+                endTime: '22:00'
+            }
+        };
+        // 从本地存储加载数据
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('waterAssistantData');
+            if (saved) {
+                const data = JSON.parse(saved);
+                Object.assign(appState, data);
+                // 恢复日期对象
+                appState.lastDrinkTime = new Date(data.lastDrinkTime);
+                appState.records = data.records.map(record => ({
+                    ...record,
+                    time: new Date(record.time)
+                }));
+            }
+        }
+        // 保存数据到本地存储
+        function saveToLocalStorage() {
+            const dataToSave = {
+                ...appState,
+                lastDrinkTime: appState.lastDrinkTime,
+                records: appState.records.map(record => ({
+                    ...record,
+                    time: record.time
+                }))
+            };
+            localStorage.setItem('waterAssistantData', JSON.stringify(dataToSave));
+        }
+        // 初始化应用程序
+        function initApp() {
+            loadFromLocalStorage();
+            // 初始化UI
+            updateWeekChart();
+            updateHistoryList();
+            updateSettingsUI();
+            // 设置事件监听器
+            setupEventListeners();
+            // 自动保存定时器
+            setInterval(saveToLocalStorage, 10000); // 每10秒自动保存一次
+        }
+        // 更新周图表
+        function updateWeekChart() {
+            const weekChartEl = document.getElementById('week-chart');
+            const days = ['一', '二', '三', '四', '五', '六', '日'];
+            const today = new Date().getDay();
+            // 生成本周数据（模拟数据）
+            const weekData = days.map((day, index) => {
+                let value = 0;
+                if (index === (today + 6) % 7) { // 今天
+                    value = appState.currentWater;
+                } else {
+                    // 生成随机数据
+                    value = Math.min(appState.waterGoal, Math.floor(Math.random() * appState.waterGoal * 1.2));
+                }
+                return { day, value };
+            });
+            // 清空图表
+            weekChartEl.innerHTML = '';
+            // 添加柱状图
+            weekData.forEach(data => {
+                const height = (data.value / appState.waterGoal) * 150;
+                const bar = document.createElement('div');
+                bar.className = 'bar';
+                bar.style.height = `${height}px`;
+                bar.innerHTML = `
+                    <div class="bar-value" style="position: absolute; top: -25px; left: 0; right: 0; text-align: center; font-size: 12px;">${data.value}ml</div>
+                    <div class="bar-label">${data.day}</div>
+                `;
+                weekChartEl.appendChild(bar);
+            });
+        }
+        // 更新历史记录列表
+        function updateHistoryList() {
+            const historyListEl = document.getElementById('history-list');
+            // 清空列表（保留标题）
+            const title = historyListEl.querySelector('h3');
+            historyListEl.innerHTML = '';
+            if (title) historyListEl.appendChild(title);
+            // 获取今天的记录
+            const today = new Date().toDateString();
+            const todayRecords = appState.records.filter(record => 
+                record.time.toDateString() === today
+            ).sort((a, b) => b.time - a.time);
+            // 添加记录
+            if (todayRecords.length === 0) {
+                const emptyMsg = document.createElement('p');
+                emptyMsg.textContent = '今天还没有饮水记录，快去喝水吧！';
+                emptyMsg.style.textAlign = 'center';
+                emptyMsg.style.opacity = '0.7';
+                historyListEl.appendChild(emptyMsg);
+            } else {
+                todayRecords.forEach(record => {
+                    const recordItem = document.createElement('div');
+                    recordItem.className = 'record-item';
+                    const time = record.time.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                    const icon = record.amount === 200 ? '🥛' : record.amount === 300 ? '' : '';
+                    recordItem.innerHTML = `
+                        <span>${icon} ${time}</span>
+                        <span style="font-weight: bold; color: #00cec9;">+${record.amount}ml</span>
+                    `;
+                    historyListEl.appendChild(recordItem);
+                });
+            }
+            // 添加总饮水量
+            const total = todayRecords.reduce((sum, record) => sum + record.amount, 0);
+            const totalItem = document.createElement('div');
+            totalItem.className = 'record-item';
+            totalItem.style.borderTop = '2px solid rgba(255,255,255,0.3)';
+            totalItem.style.marginTop = '10px';
+            totalItem.style.fontWeight = 'bold';
+            totalItem.innerHTML = `
+                <span>总计</span>
+                <span>${total}ml</span>
+            `;
+            historyListEl.appendChild(totalItem);
+        }
+        // 更新设置UI
+        function updateSettingsUI() {
+            // 每日目标
+            document.getElementById('daily-goal').value = appState.waterGoal;
+            document.getElementById('daily-goal-value').textContent = `${appState.waterGoal} ml`;
+            // 杯量设置
+            document.getElementById('cup-size1').value = appState.cupSizes[0];
+            document.getElementById('cup-size1-value').textContent = `${appState.cupSizes[0]} ml`;
+            document.getElementById('cup-size2').value = appState.cupSizes[1];
+            document.getElementById('cup-size2-value').textContent = `${appState.cupSizes[1]} ml`;
+            document.getElementById('cup-size3').value = appState.cupSizes[2];
+            document.getElementById('cup-size3-value').textContent = `${appState.cupSizes[2]} ml`;
+            // 提醒设置
+            document.getElementById('reminder-toggle').checked = appState.settings.remindersEnabled;
+            document.getElementById('reminder-interval').value = appState.reminderInterval;
+            document.getElementById('reminder-interval-value').textContent = `${appState.reminderInterval} 分钟`;
+            document.getElementById('start-time').value = appState.settings.startTime;
+            document.getElementById('end-time').value = appState.settings.endTime;
+            // 个性化设置
+            updateThemeOptions();
+            document.getElementById('sound-toggle').checked = appState.settings.soundEnabled;
+            document.getElementById('vibrate-toggle').checked = appState.settings.vibrateEnabled;
+            // 应用主题
+            applyTheme(appState.settings.theme);
+        }
+        // 更新主题选项
+        function updateThemeOptions() {
+            const themeOptions = document.querySelectorAll('.theme-option');
+            themeOptions.forEach(option => {
+                option.classList.remove('active');
+                if (option.getAttribute('data-theme') === appState.settings.theme) {
+                    option.classList.add('active');
+                }
+            });
+        }
+        // 应用主题
+        function applyTheme(theme) {
+            const body = document.body;
+            let gradient = '';
+            switch(theme) {
+                case 'green':
+                    gradient = 'linear-gradient(135deg, #55efc4 0%, #00b894 100%)';
+                    break;
+                case 'purple':
+                    gradient = 'linear-gradient(135deg, #a29bfe 0%, #6c5ce7 100%)';
+                    break;
+                case 'orange':
+                    gradient = 'linear-gradient(135deg, #fab1a0 0%, #e17055 100%)';
+                    break;
+                default: // blue
+                    gradient = 'linear-gradient(135deg, #74b9ff 0%, #0984e3 100%)';
+            }
+            body.style.background = gradient;
+        }
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 导航点击事件
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const page = this.getAttribute('data-page');
+                    switchPage(page);
+                    // 更新活动状态
+                    document.querySelectorAll('.nav-item').forEach(nav => {
+                        nav.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                });
+            });
+            // 设置滑块事件
+            document.querySelectorAll('.slider').forEach(slider => {
+                slider.addEventListener('input', function() {
+                    const value = this.value;
+                    const id = this.id;
+                    switch(id) {
+                        case 'daily-goal':
+                            appState.waterGoal = parseInt(value);
+                            document.getElementById('daily-goal-value').textContent = `${value} ml`;
+                            updateWeekChart();
+                            break;
+                        case 'cup-size1':
+                            appState.cupSizes[0] = parseInt(value);
+                            document.getElementById('cup-size1-value').textContent = `${value} ml`;
+                            break;
+                        case 'cup-size2':
+                            appState.cupSizes[1] = parseInt(value);
+                            document.getElementById('cup-size2-value').textContent = `${value} ml`;
+                            break;
+                        case 'cup-size3':
+                            appState.cupSizes[2] = parseInt(value);
+                            document.getElementById('cup-size3-value').textContent = `${value} ml`;
+                            break;
+                        case 'reminder-interval':
+                            appState.reminderInterval = parseInt(value);
+                            document.getElementById('reminder-interval-value').textContent = `${value} 分钟`;
+                            break;
+                    }
+                    saveToLocalStorage();
+                });
+            });
+            // 开关切换事件
+            document.querySelectorAll('.toggle-switch input').forEach(toggle => {
+                toggle.addEventListener('change', function() {
+                    const id = this.id;
+                    switch(id) {
+                        case 'reminder-toggle':
+                            appState.settings.remindersEnabled = this.checked;
+                            showToast(this.checked ? '提醒已开启' : '提醒已关闭');
+                            break;
+                        case 'sound-toggle':
+                            appState.settings.soundEnabled = this.checked;
+                            showToast(this.checked ? '音效已开启' : '音效已关闭');
+                            break;
+                        case 'vibrate-toggle':
+                            appState.settings.vibrateEnabled = this.checked;
+                            showToast(this.checked ? '振动提醒已开启' : '振动提醒已关闭');
+                            break;
+                    }
+                    saveToLocalStorage();
+                });
+            });
+            // 时间选择器事件
+            document.getElementById('start-time').addEventListener('change', function() {
+                appState.settings.startTime = this.value;
+                saveToLocalStorage();
+                showToast(`提醒开始时间已设置为 ${this.value}`);
+            });
+            document.getElementById('end-time').addEventListener('change', function() {
+                appState.settings.endTime = this.value;
+                saveToLocalStorage();
+                showToast(`提醒结束时间已设置为 ${this.value}`);
+            });
+            // 主题选择事件
+            document.querySelectorAll('.theme-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    const theme = this.getAttribute('data-theme');
+                    appState.settings.theme = theme;
+                    applyTheme(theme);
+                    updateThemeOptions();
+                    saveToLocalStorage();
+                    showToast(`主题已切换为 ${theme}色`);
+                });
+            });
+        }
+        // 切换页面
+        function switchPage(pageName) {
+            // 隐藏所有页面
+            document.querySelectorAll('.page-container').forEach(page => {
+                page.classList.remove('active');
+            });
+            // 显示目标页面
+            document.getElementById(`${pageName}-page`).classList.add('active');
+            // 如果切换到设置页面，更新数据
+            if (pageName === 'settings') {
+                updateSettingsUI();
+            }
+        }
+        // 显示Toast消息
+        function showToast(message) {
+            // 移除现有的toast
+            const existingToast = document.querySelector('.toast');
+            if (existingToast) {
+                existingToast.remove();
+            }
+            // 创建新的toast
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            toast.style.cssText = `
+                position: fixed;
+                top: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: rgba(0, 0, 0, 0.8);
+                color: white;
+                padding: 10px 20px;
+                border-radius: 5px;
+                z-index: 1000;
+                font-size: 14px;
+                animation: fadeInOut 2s ease;
+            `;
+            // 添加动画样式
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes fadeInOut {
+                    0% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+                    20% { opacity: 1; transform: translateX(-50%) translateY(0); }
+                    80% { opacity: 1; transform: translateX(-50%) translateY(0); }
+                    100% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+                }
+            `;
+            document.head.appendChild(style);
+            document.body.appendChild(toast);
+            // 2秒后移除toast
+            setTimeout(() => {
+                toast.remove();
+                style.remove();
+            }, 2000);
+        }
+        // 页面加载完成后初始化应用
+        document.addEventListener('DOMContentLoaded', function() {
+            initApp();
+        });
+        // 窗口卸载前保存数据
+        window.addEventListener('beforeunload', saveToLocalStorage);
+    </script>
+</body>
+</html>
+
